@@ -12,7 +12,8 @@ function App() {
   ];
 
   const [selectedSymptoms, setSelectedSymptoms] = useState([]);
-const [result, setResult] = useState(null);
+  const [result, setResult] = useState(null);
+
   const handleCheckbox = (symptom) => {
     if (selectedSymptoms.includes(symptom)) {
       setSelectedSymptoms(
@@ -22,40 +23,72 @@ const [result, setResult] = useState(null);
       setSelectedSymptoms([...selectedSymptoms, symptom]);
     }
   };
+
   const startVoice = () => {
-     alert("Voice Button Clicked");
-  const recognition =
-    new window.webkitSpeechRecognition();
+    const recognition =
+      new window.webkitSpeechRecognition();
 
-  recognition.lang = "en-US";
+    recognition.lang = "en-US";
+    recognition.start();
 
-  recognition.start();
+    recognition.onresult = (event) => {
+      const text =
+        event.results[0][0].transcript.toLowerCase();
 
-  recognition.onresult = (event) => {
-    const text =
-      event.results[0][0].transcript;
+      const detectedSymptoms = [];
 
-    alert("You Said: " + text);
+      if (text.includes("fever"))
+        detectedSymptoms.push("Fever");
+
+      if (text.includes("cough"))
+        detectedSymptoms.push("Cough");
+
+      if (text.includes("headache"))
+        detectedSymptoms.push("Headache");
+
+      if (text.includes("cold"))
+        detectedSymptoms.push("Cold");
+
+      if (text.includes("vomiting"))
+        detectedSymptoms.push("Vomiting");
+
+      if (text.includes("body pain"))
+        detectedSymptoms.push("Body Pain");
+
+      setSelectedSymptoms(detectedSymptoms);
+
+      alert(
+        "Detected Symptoms: " +
+          detectedSymptoms.join(", ")
+      );
+    };
   };
-};
-  const predictDisease = async () => {
-  const response = await fetch(
-    "http://127.0.0.1:5000/predict",
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        symptoms: selectedSymptoms,
-      }),
-    }
-  );
 
-  const data = await response.json();
-console.log("Response:", data);
-  setResult(data);
-};
+  const predictDisease = async () => {
+    try {
+      const response = await fetch(
+        "http://127.0.0.1:5000/predict",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            symptoms: selectedSymptoms,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      console.log("Response:", data);
+
+      setResult(data);
+    } catch (error) {
+      console.error(error);
+      alert("Backend Connection Error");
+    }
+  };
 
   return (
     <div className="container">
@@ -68,20 +101,20 @@ console.log("Response:", data);
           <div key={index} className="symptom">
             <input
               type="checkbox"
+              checked={selectedSymptoms.includes(symptom)}
               onChange={() => handleCheckbox(symptom)}
             />
             <label>{symptom}</label>
           </div>
         ))}
-        <button onClick={startVoice}>
-  🎤 Voice Input
-</button>
 
-       <button
-  onClick={predictDisease}
->
-  Predict Disease
-</button>
+        <button onClick={startVoice}>
+          🎤 Voice Input
+        </button>
+
+        <button onClick={predictDisease}>
+          Predict Disease
+        </button>
 
         <hr />
 
@@ -95,25 +128,38 @@ console.log("Response:", data);
               <li key={index}>{item}</li>
             ))}
           </ul>
-        
         )}
+
         {result && (
-  <div className="result-card">
-    <h2>Prediction Result</h2>
+          <div className="result-card">
+            <h2>Prediction Result</h2>
 
-    <p>
-      <strong>Disease:</strong> {result.disease}
-    </p>
+            <p>
+              <strong>Disease:</strong> {result.disease}
+            </p>
 
-    <p>
-  <strong>Confidence:</strong> {result.confidence}
-</p>
+            <p>
+              <strong>Confidence:</strong>{" "}
+              {result.confidence}
+            </p>
 
-<p>
-  <strong>Advice:</strong> {result.advice}
-</p>
-  </div>
-)}
+            <p>
+              <strong>Description:</strong>
+              <br />
+              {result.description}
+            </p>
+
+            <h3>Precautions</h3>
+
+            <ul>
+              {result.precautions?.map(
+                (item, index) => (
+                  <li key={index}>{item}</li>
+                )
+              )}
+            </ul>
+          </div>
+        )}
       </div>
     </div>
   );
